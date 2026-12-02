@@ -23,6 +23,8 @@ Features
   working). `—` means that timer is off or waiting. The tooltip lists both
   timers and the date and time of the last autosave. Left click resets both
   timers and cancels a pending countdown; right click opens the settings.
+* **Manual save** – saving the project yourself (Ctrl+S, Save As) restarts both
+  countdowns and cancels a pending autosave prompt.
 
 Nothing is saved while the project is clean, has never been saved to a file, or
 is stored in a database (backup mode only).

@@ -141,6 +141,7 @@ class autoSaver(QObject):
         self.lastAutosaveTarget = ""    # what it wrote (file path or layer names)
         self._warnedNoFileName = False
         self._warnedDbProject = False
+        self._ownWrite = False          # True while the plugin itself writes the project
 
         # True when the project changed since the last *.bak.qgz backup.
         # Without this a backup would be rewritten every interval, because a
@@ -158,6 +159,10 @@ class autoSaver(QObject):
                 getattr(project, signal_name).connect(self._onProjectReplaced)
             except AttributeError:
                 pass
+        try:
+            project.projectSaved.connect(self._onProjectSaved)
+        except AttributeError:
+            pass
 
     # ------------------------------------------------------------------ lifecycle
 
@@ -232,6 +237,10 @@ class autoSaver(QObject):
                 getattr(project, signal_name).disconnect(self._onProjectReplaced)
             except (AttributeError, TypeError):
                 pass
+        try:
+            project.projectSaved.disconnect(self._onProjectSaved)
+        except (AttributeError, TypeError):
+            pass
 
         if self.action:
             self.iface.removePluginMenu(self.menu, self.action)
@@ -320,6 +329,20 @@ class autoSaver(QObject):
 
     def _onProjectDirtySet(self):
         self._changedSinceBackup = True
+
+    def _onProjectSaved(self, *args):
+        """A save by the user (Ctrl+S, Save As, …) restarts the countdowns.
+
+        QGIS emits the same signal for the plugin's own writes; those are
+        ignored via _ownWrite.
+        """
+        if self._ownWrite:
+            return
+        self._clearPendingPrompt()
+        self._restartCronDefault()
+        if self.settings["enableInactivity"]:
+            self.inactivityTimer.start()
+        self._syncUiTicker()
 
     def _onProjectReplaced(self, *args):
         self._changedSinceBackup = True
@@ -528,11 +551,13 @@ class autoSaver(QObject):
             target = self._backupFileName()
             if target is None:
                 return None  # already warned
+            self._ownWrite = True
             project.setFileName(target)
             try:
                 ok = project.write()
             finally:
                 project.setFileName(original)
+                self._ownWrite = False
                 # The real project file is still unsaved: keep QGIS aware of it
                 # so it asks to save on exit.
                 project.setDirty(True)
@@ -542,7 +567,11 @@ class autoSaver(QObject):
                 self._changedSinceBackup = not self._dirtySetConnected
         else:
             target = original
-            ok = project.write()
+            self._ownWrite = True
+            try:
+                ok = project.write()
+            finally:
+                self._ownWrite = False
 
         if ok:
             bar.pushMessage("AutoSaver", self.tr("Project saved to: {0}").format(target),
