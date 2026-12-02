@@ -359,8 +359,12 @@ class autoSaver(QObject):
 
     def _onInactivityTimeout(self):
         # Single shot: the timer restarts on the next user activity.
+        saved_before = self.lastAutosaveTime
         self._autosaveCheck(force_backup=True, prompt=False,
                             reason=self.tr("Inactivity detected, autosaving…"))
+        if self.lastAutosaveTime is not saved_before:
+            # Something was just saved: the fixed interval starts over from now.
+            self._restartCronDefault()
         self._syncUiTicker()
 
     def _isPromptPending(self):

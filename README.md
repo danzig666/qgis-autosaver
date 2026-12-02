@@ -14,7 +14,8 @@ Features
   project changed since the last one (QGIS 3.20 or newer; older versions
   write a backup on every interval).
 * **Inactivity** – after N minutes without keyboard/mouse activity the project
-  is backed up to `<project>.bak.qgz` (no prompt).
+  is backed up to `<project>.bak.qgz` (no prompt). The fixed-interval
+  countdown then starts over, since the work was just saved.
 * **Layers in edit mode** – optionally modified layers are committed and put
   back into edit mode before the project is saved. Commit errors are reported.
 * **Toolbar countdown** – a small two-line button: time left until the next

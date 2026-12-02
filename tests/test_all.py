@@ -165,7 +165,7 @@ plugin.cron.start(60000)                     # fixed save 60 s away
 wait(3600)
 check(os.path.exists(bak_path), "inactivity expiry wrote the backup")
 cron_left = plugin.cron.remainingTime()
-check(cron_left < 60000 - 3000, "inactivity save does not reset the fixed timer (%d ms left)" % cron_left)
+check(cron_left > 14 * 60000, "inactivity save restarts the fixed timer (%d ms left)" % cron_left)
 check(plugin._autosaveCheck(False, True) is False,
       "fixed save right after an inactivity backup is skipped when nothing changed")
 check(project.isDirty() and project.fileName() == proj_path, "still dirty, filename restored after inactivity save")
