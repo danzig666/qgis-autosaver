@@ -42,6 +42,21 @@ translate the `<translation>` entries, and compile it with Qt's `lrelease`
 The plugin loads `i18n/autoSaver_<lang>.qm` where `<lang>` is the two-letter
 code of the QGIS locale.
 
+Tests
+-----
+
+`tests/test_all.py` is a headless test suite that runs against a real QGIS
+installation (Qt 5 or Qt 6) with a temporary profile, so your own QGIS
+settings are not touched. From the repository root on Windows:
+
+```
+"C:\Program Files\QGIS 4.4.0in\python-qgis.bat" tests	est_all.py
+"C:\Program Files\QGIS 4.4.0in\python-qgis.bat" tests	est_all.py hu_HU
+```
+
+The optional argument is the QGIS interface locale (default `en_US`). The
+last line reports `FAILURES: none` and the exit code is 0 when all checks pass.
+
 Files
 -----
 
@@ -49,4 +64,5 @@ Files
 * `autosave.py` – plugin logic
 * `autosave_dialog.py` – settings dialog (built in code, no `.ui` file)
 * `i18n/` – translation sources (`.ts`) and compiled files (`.qm`)
+* `tests/test_all.py` – headless test suite (not included in the plugin zip)
 * `metadata.txt`, `icon.png`
