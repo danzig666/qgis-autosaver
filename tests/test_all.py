@@ -48,6 +48,13 @@ class FakeIface:
         self._bar = QgsMessageBar(self._win)
         self._win.show()
         self.menu, self.toolbar = [], []
+        self.qgis_saves = 0
+        self._save = QAction(self._win)
+        self._save.triggered.connect(self._saveProject)
+    def _saveProject(self):
+        self.qgis_saves += 1
+        QgsProject.instance().write()
+    def actionSaveProject(self): return self._save
     def mainWindow(self): return self._win
     def messageBar(self): return self._bar
     def addPluginToMenu(self, m, a): self.menu.append(a)
@@ -116,6 +123,10 @@ check(plugin.cron.interval() == 2 * 60000, "postpone shortens next interval")
 project.setDirty(False); plugin._onCronTimeout()
 check(plugin.cron.interval() == 15 * 60000, "postponed timeout restores default cadence")
 
+# coarse timers may report a little more than their interval on Qt 5
+for timer in (plugin.cron, plugin.inactivityTimer):
+    timer.setTimerType(Qt.TimerType.PreciseTimer)
+
 # ---------------- manual save resets the countdowns (new)
 project.setDirty(True)
 plugin.cron.start(5000)                      # pretend the fixed save is 5 s away
@@ -142,6 +153,7 @@ plugin.cron.start(5000)
 plugin._performAutosaveNow(force_backup=False)
 check(not project.isDirty() and plugin.cron.remainingTime() <= 5000,
       "plugin's own real-file write does not reset the timer")
+check(iface.qgis_saves == 1, "real file is written by QGIS's Save action (no false 'changed on disk' warning)")
 plugin.settings["alternateBak"] = True
 plugin._restartCronDefault()
 
@@ -180,7 +192,10 @@ f = QgsFeature(layer.fields()); f.setAttribute("id", 1)
 f.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(1, 2)))
 layer.addFeature(f)
 check(plugin._modifiedEditableLayers() == [layer], "hidden modified layer detected")
+stopped = []
+layer.editingStopped.connect(lambda: stopped.append(1))
 plugin._performAutosaveNow(force_backup=False)
+check(not stopped, "edit mode is not interrupted (the digitizing tool stays active)")
 check(layer.isEditable() and not layer.isModified() and layer.featureCount() == 1,
       "layer committed and back in edit mode")
 layer.rollBack()

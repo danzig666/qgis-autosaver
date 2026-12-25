@@ -142,6 +142,7 @@ class autoSaver(QObject):
         self._warnedNoFileName = False
         self._warnedDbProject = False
         self._ownWrite = False          # True while the plugin itself writes the project
+        self._ownWriteDone = False      # set when that write succeeded
 
         # True when the project changed since the last *.bak.qgz backup.
         # Without this a backup would be rewritten every interval, because a
@@ -337,6 +338,7 @@ class autoSaver(QObject):
         ignored via _ownWrite.
         """
         if self._ownWrite:
+            self._ownWriteDone = True
             return
         self._clearPendingPrompt()
         self._restartCronDefault()
@@ -514,8 +516,9 @@ class autoSaver(QObject):
         bar = self.iface.messageBar()
         saved = []
         for layer in self._modifiedEditableLayers():
-            if layer.commitChanges():
-                layer.startEditing()
+            # Stay in edit mode: ending it, even for a moment, makes QGIS drop the
+            # active digitizing tool together with a half-drawn geometry.
+            if layer.commitChanges(False):
                 saved.append(layer.name())
                 bar.pushMessage("AutoSaver", self.tr("Layer saved: {0}").format(layer.name()),
                                 level=Qgis.MessageLevel.Success, duration=3)
@@ -571,11 +574,7 @@ class autoSaver(QObject):
                 self._changedSinceBackup = not self._dirtySetConnected
         else:
             target = original
-            self._ownWrite = True
-            try:
-                ok = project.write()
-            finally:
-                self._ownWrite = False
+            ok = self._writeThroughQgis(project)
 
         if ok:
             bar.pushMessage("AutoSaver", self.tr("Project saved to: {0}").format(target),
@@ -585,6 +584,26 @@ class autoSaver(QObject):
                         self.tr("Failed to save project: {0}").format(project.error()),
                         level=Qgis.MessageLevel.Critical, duration=10)
         return None
+
+    def _writeThroughQgis(self, project):
+        """Save the project file with QGIS's own Save action; True on success.
+
+        QGIS remembers the file's modification time only for its own saves. After
+        a plain project.write() the user's next Ctrl+S would warn that the project
+        was changed on disk by somebody else.
+        """
+        action = self.iface.actionSaveProject()
+        file_name = project.absoluteFilePath()
+        read_only = bool(file_name) and os.path.exists(file_name) and not os.access(file_name, os.W_OK)
+        self._ownWrite = True
+        self._ownWriteDone = False
+        try:
+            if action is None or not action.isEnabled() or read_only:
+                return project.write()  # reports the error without a dialog
+            action.trigger()
+            return self._ownWriteDone
+        finally:
+            self._ownWrite = False
 
     # ------------------------------------------------------------------ toolbar countdown
 

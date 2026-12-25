@@ -8,12 +8,13 @@ qgisMinimumVersion=3.16
 qgisMaximumVersion=4.99
 supportsQt6=True
 description=Automatic project (and edited layer) saving at a fixed interval or after inactivity
-version=2.11
+version=2.12
 author=Enrico Ferreguti
 email=enricofer@gmail.com
 about=Fork of Enrico Ferreguti's autoSaver. Saves the current project at a fixed interval with a countdown on the message bar (skip / postpone), optionally to a separate *.bak.qgz backup file, and optionally after a period of user inactivity. Modified layers in edit mode can be committed as well. A toolbar label shows the time left until the next autosave.
 
-changelog=2.11 An inactivity autosave restarts the fixed-interval countdown
+changelog=2.12 Saving layer edits no longer switches off the active digitizing tool; no more false "project was changed on disk" warning on Ctrl+S after an autosave to the project file
+    2.11 An inactivity autosave restarts the fixed-interval countdown
     2.10 A manual project save restarts both countdowns and cancels a pending autosave prompt; tested on QGIS 4.4 (Qt 6)
     2.9 The two countdowns are stacked (fixed interval above, inactivity below) in the toolbar button
     2.8 Compact toolbar countdown (small font, no prefix); right click on it opens the settings
